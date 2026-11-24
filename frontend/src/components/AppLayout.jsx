@@ -3,18 +3,29 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   BarChart3,
   Building2,
+  Check,
   FileText,
   Home,
   Inbox,
   LogOut,
   Mail,
   Menu,
+  Monitor,
+  Moon,
+  Sun,
   Truck,
   Users,
   X,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { BannerDemo } from "@/components/BannerDemo";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useTema } from "@/hooks/useTema";
 import { cn } from "@/lib/utils";
 
 export function AppLayout() {
@@ -113,6 +124,7 @@ export function AppLayout() {
                 </span>
               </span>
             </Link>
+            <SelectorTema />
             <button
               type="button"
               onClick={logout}
@@ -192,4 +204,48 @@ function inicialesDe(nombre) {
   const a = partes[0]?.[0] ?? "";
   const b = partes[1]?.[0] ?? "";
   return (a + b).toUpperCase() || "US";
+}
+
+const OPCIONES_TEMA = [
+  { valor: "light", label: "Claro", Icono: Sun },
+  { valor: "dark", label: "Oscuro", Icono: Moon },
+  { valor: "system", label: "Sistema", Icono: Monitor },
+];
+
+function SelectorTema() {
+  const { tema, setTema } = useTema();
+  const actual = OPCIONES_TEMA.find((o) => o.valor === tema) ?? OPCIONES_TEMA[2];
+  const IconoActual = actual.Icono;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-2 px-3 h-10 rounded-lg text-sidebar-foreground hover:text-sidebar-foreground-strong hover:bg-primary-foreground/5 focus:outline-2 focus:outline-ring"
+          aria-label={`Tema actual: ${actual.label}. Cambiar.`}
+        >
+          <IconoActual className="size-4" aria-hidden="true" />
+          <span>Tema</span>
+          <span className="ml-auto text-xs text-sidebar-foreground">
+            {actual.label}
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" side="top" className="min-w-[180px]">
+        {OPCIONES_TEMA.map(({ valor, label, Icono }) => (
+          <DropdownMenuItem
+            key={valor}
+            onSelect={() => setTema(valor)}
+            className="gap-2"
+          >
+            <Icono className="size-4" aria-hidden="true" />
+            <span className="flex-1">{label}</span>
+            {valor === tema && (
+              <Check className="size-4 text-primary" aria-hidden="true" />
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 }
