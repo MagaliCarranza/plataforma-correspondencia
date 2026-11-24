@@ -4,6 +4,7 @@ import { Download, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { DialogAsignarMensajero } from "@/components/DialogAsignarMensajero";
 import { EstadoBadge, etiquetaEstado } from "@/components/EstadoBadge";
 import { FolioTag } from "@/components/FolioTag";
 import { useAuth } from "../context/AuthContext";
@@ -51,9 +52,26 @@ export function CorrespondenciaPage() {
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
   const [descargando, setDescargando] = useState(false);
+  const [asignando, setAsignando] = useState(null);
 
   const puedeReportes = ["ADMIN", "SUPERVISOR"].includes(usuario?.rol);
   const puedeRegistrar = ["ADMIN", "RECEPCIONISTA"].includes(usuario?.rol);
+  const puedeAsignar = ["ADMIN", "SUPERVISOR", "RECEPCIONISTA"].includes(
+    usuario?.rol,
+  );
+
+  function reemplazarEnPagina(actualizada) {
+    setPagina((prev) =>
+      prev
+        ? {
+            ...prev,
+            content: prev.content.map((c) =>
+              c.id === actualizada.id ? actualizada : c,
+            ),
+          }
+        : prev,
+    );
+  }
 
   async function exportarPdf() {
     setError(null);
@@ -269,13 +287,16 @@ export function CorrespondenciaPage() {
                 <th className="font-medium px-4 py-3">Prioridad</th>
                 <th className="font-medium px-4 py-3">Estado</th>
                 <th className="font-medium px-4 py-3">Mensajero</th>
+                {puedeAsignar && (
+                  <th className="font-medium px-4 py-3 text-right">Acciones</th>
+                )}
               </tr>
             </thead>
             <tbody>
               {filas.length === 0 && !cargando && (
                 <tr>
                   <td
-                    colSpan={8}
+                    colSpan={puedeAsignar ? 9 : 8}
                     className="px-4 py-10 text-center text-muted-foreground"
                   >
                     Sin resultados
@@ -317,6 +338,19 @@ export function CorrespondenciaPage() {
                   <td className="px-4 py-3 text-muted-foreground">
                     {c.mensajero ?? "—"}
                   </td>
+                  {puedeAsignar && (
+                    <td className="px-4 py-3 text-right">
+                      {c.estado === "RECIBIDA" && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setAsignando(c)}
+                        >
+                          Asignar
+                        </Button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -338,6 +372,15 @@ export function CorrespondenciaPage() {
         )}
       </section>
 
+      <DialogAsignarMensajero
+        open={asignando !== null}
+        onOpenChange={(open) => !open && setAsignando(null)}
+        correspondencia={asignando}
+        onExito={(actualizada) => {
+          reemplazarEnPagina(actualizada);
+          setAsignando(null);
+        }}
+      />
     </div>
   );
 }
