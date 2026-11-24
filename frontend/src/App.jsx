@@ -4,6 +4,7 @@ import { AppLayout } from "./components/AppLayout";
 import { RutaProtegida } from "./components/RutaProtegida";
 import { AuthProvider } from "./context/AuthContext";
 import { AreasPage } from "./pages/AreasPage";
+import { CorrespondenciaDetallePage } from "./pages/CorrespondenciaDetallePage";
 import { CorrespondenciaPage } from "./pages/CorrespondenciaPage";
 import { HomePage } from "./pages/HomePage";
 import { LandingPage } from "./pages/LandingPage";
@@ -55,6 +56,10 @@ function App() {
               }
             />
             <Route path="/correspondencia" element={<CorrespondenciaPage />} />
+            <Route
+              path="/correspondencia/:folio"
+              element={<CorrespondenciaDetallePage />}
+            />
             <Route
               path="/mis-asignaciones"
               element={

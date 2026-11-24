@@ -6,17 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EstadoBadge, etiquetaEstado } from "@/components/EstadoBadge";
 import { FolioTag } from "@/components/FolioTag";
-import { Modal } from "../components/Modal";
 import { useAuth } from "../context/AuthContext";
 import { listarAreas } from "../services/areaService";
-import {
-  anularCorrespondencia,
-  archivarCorrespondencia,
-  asignarMensajero,
-  buscarCorrespondencia,
-} from "../services/correspondenciaService";
+import { buscarCorrespondencia } from "../services/correspondenciaService";
 import { descargarReporteCorrespondenciaPdf } from "../services/reporteService";
-import { listarMensajeros } from "../services/usuarioService";
 import { cn } from "@/lib/utils";
 
 const ESTADOS = ["RECIBIDA", "EN_TRAMITE", "ENTREGADA", "ARCHIVADA", "ANULADA"];
@@ -59,16 +52,6 @@ export function CorrespondenciaPage() {
   const [cargando, setCargando] = useState(false);
   const [descargando, setDescargando] = useState(false);
 
-  const [detalle, setDetalle] = useState(null);
-  const [asignando, setAsignando] = useState(null);
-  const [anulando, setAnulando] = useState(null);
-  const [archivando, setArchivando] = useState(null);
-
-  const puedeAsignar = ["ADMIN", "SUPERVISOR", "RECEPCIONISTA"].includes(
-    usuario?.rol,
-  );
-  const puedeAnular = ["ADMIN", "RECEPCIONISTA"].includes(usuario?.rol);
-  const puedeArchivar = ["ADMIN", "SUPERVISOR"].includes(usuario?.rol);
   const puedeReportes = ["ADMIN", "SUPERVISOR"].includes(usuario?.rol);
   const puedeRegistrar = ["ADMIN", "RECEPCIONISTA"].includes(usuario?.rol);
 
@@ -121,19 +104,6 @@ export function CorrespondenciaPage() {
   function limpiar() {
     setFiltros(FILTROS_INICIALES);
     setTimeout(() => buscar(0), 0);
-  }
-
-  function reemplazarEnPagina(actualizada) {
-    setPagina((prev) =>
-      prev
-        ? {
-            ...prev,
-            content: prev.content.map((c) =>
-              c.id === actualizada.id ? actualizada : c,
-            ),
-          }
-        : prev,
-    );
   }
 
   const totalPaginas = pagina?.totalPages ?? 0;
@@ -299,14 +269,13 @@ export function CorrespondenciaPage() {
                 <th className="font-medium px-4 py-3">Prioridad</th>
                 <th className="font-medium px-4 py-3">Estado</th>
                 <th className="font-medium px-4 py-3">Mensajero</th>
-                <th className="font-medium px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {filas.length === 0 && !cargando && (
                 <tr>
                   <td
-                    colSpan={9}
+                    colSpan={8}
                     className="px-4 py-10 text-center text-muted-foreground"
                   >
                     Sin resultados
@@ -319,14 +288,10 @@ export function CorrespondenciaPage() {
                   className="border-t border-border hover:bg-accent/40 transition-colors"
                 >
                   <td className="px-4 py-3">
-                    <button
-                      type="button"
-                      onClick={() => setDetalle(c)}
-                      className="rounded-md focus-visible:outline-2 focus-visible:outline-ring"
-                      aria-label={`Ver detalle de ${c.folio}`}
-                    >
-                      <FolioTag folio={c.folio} />
-                    </button>
+                    <FolioTag
+                      folio={c.folio}
+                      href={`/correspondencia/${encodeURIComponent(c.folio)}`}
+                    />
                   </td>
                   <td className="px-4 py-3 text-muted-foreground whitespace-nowrap">
                     {formatearFecha(c.fechaRecepcion)}
@@ -352,18 +317,6 @@ export function CorrespondenciaPage() {
                   <td className="px-4 py-3 text-muted-foreground">
                     {c.mensajero ?? "—"}
                   </td>
-                  <td className="px-4 py-3 text-right">
-                    {puedeAsignar &&
-                      (c.estado === "RECIBIDA" || c.estado === "EN_TRAMITE") && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setAsignando(c)}
-                        >
-                          {c.estado === "RECIBIDA" ? "Asignar" : "Reasignar"}
-                        </Button>
-                      )}
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -385,100 +338,6 @@ export function CorrespondenciaPage() {
         )}
       </section>
 
-      {/* Modales — se migran al Paso 6 cuando el detalle se vuelva ruta /correspondencia/:id */}
-      {detalle && (
-        <Modal titulo={`Detalle ${detalle.folio}`} onCerrar={() => setDetalle(null)}>
-          <DetalleCorrespondencia c={detalle} />
-          <div className="detalle-acciones">
-            {puedeAsignar &&
-              (detalle.estado === "RECIBIDA" || detalle.estado === "EN_TRAMITE") && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAsignando(detalle);
-                    setDetalle(null);
-                  }}
-                >
-                  {detalle.estado === "RECIBIDA"
-                    ? "Asignar mensajero"
-                    : "Reasignar mensajero"}
-                </button>
-              )}
-            {puedeAnular && detalle.estado === "RECIBIDA" && (
-              <button
-                type="button"
-                className="btn-peligro"
-                onClick={() => {
-                  setAnulando(detalle);
-                  setDetalle(null);
-                }}
-              >
-                Anular
-              </button>
-            )}
-            {puedeArchivar && detalle.estado === "ENTREGADA" && (
-              <button
-                type="button"
-                className="btn-secundario"
-                onClick={() => {
-                  setArchivando(detalle);
-                  setDetalle(null);
-                }}
-              >
-                Archivar
-              </button>
-            )}
-          </div>
-        </Modal>
-      )}
-
-      {asignando && (
-        <Modal
-          titulo={`Asignar mensajero (${asignando.folio})`}
-          onCerrar={() => setAsignando(null)}
-        >
-          <FormAsignar
-            correspondencia={asignando}
-            onExito={(actualizada) => {
-              setAsignando(null);
-              reemplazarEnPagina(actualizada);
-            }}
-          />
-        </Modal>
-      )}
-
-      {anulando && (
-        <Modal titulo={`Anular ${anulando.folio}`} onCerrar={() => setAnulando(null)}>
-          <FormMotivo
-            etiqueta="Motivo de anulacion"
-            obligatorio
-            textoBoton="Anular correspondencia"
-            claseBoton="btn-peligro"
-            onSubmit={(motivo) => anularCorrespondencia(anulando.id, motivo)}
-            onExito={(actualizada) => {
-              setAnulando(null);
-              reemplazarEnPagina(actualizada);
-            }}
-          />
-        </Modal>
-      )}
-
-      {archivando && (
-        <Modal
-          titulo={`Archivar ${archivando.folio}`}
-          onCerrar={() => setArchivando(null)}
-        >
-          <FormMotivo
-            etiqueta="Motivo de archivo (opcional)"
-            textoBoton="Archivar"
-            onSubmit={(motivo) => archivarCorrespondencia(archivando.id, motivo)}
-            onExito={(actualizada) => {
-              setArchivando(null);
-              reemplazarEnPagina(actualizada);
-            }}
-          />
-        </Modal>
-      )}
     </div>
   );
 }
@@ -548,201 +407,4 @@ function calcularPaginasVisibles(actual, total) {
     resultado.push(ordenadas[i]);
   }
   return resultado;
-}
-
-function DetalleCorrespondencia({ c }) {
-  return (
-    <dl className="detalle">
-      <dt>Folio</dt>
-      <dd>{c.folio}</dd>
-      <dt>Estado</dt>
-      <dd>{c.estado}</dd>
-      <dt>Prioridad</dt>
-      <dd>{c.prioridad}</dd>
-      <dt>Tipo</dt>
-      <dd>
-        {c.tipo} ({c.tipoRemitente})
-      </dd>
-      <dt>Remitente</dt>
-      <dd>{c.remitente}</dd>
-      <dt>Asunto</dt>
-      <dd>{c.asunto}</dd>
-      <dt>Area destino</dt>
-      <dd>{c.areaDestino}</dd>
-      <dt>Observaciones</dt>
-      <dd>{c.observaciones || "-"}</dd>
-
-      <dt className="detalle-seccion">Recepcion</dt>
-      <dd className="detalle-seccion" />
-      <dt>Recibida por</dt>
-      <dd>{c.recepcionadoPor}</dd>
-      <dt>Fecha de recepcion</dt>
-      <dd>{formatearFecha(c.fechaRecepcion)}</dd>
-
-      {(c.mensajero || c.fechaAsignacion) && (
-        <>
-          <dt className="detalle-seccion">Asignacion</dt>
-          <dd className="detalle-seccion" />
-          <dt>Mensajero</dt>
-          <dd>{c.mensajero ?? "-"}</dd>
-          <dt>Fecha de asignacion</dt>
-          <dd>{formatearFecha(c.fechaAsignacion)}</dd>
-        </>
-      )}
-
-      {c.fechaEntrega && (
-        <>
-          <dt className="detalle-seccion">Entrega</dt>
-          <dd className="detalle-seccion" />
-          <dt>Recibio en destino</dt>
-          <dd>{c.nombreRecibe}</dd>
-          <dt>Fecha de entrega</dt>
-          <dd>{formatearFecha(c.fechaEntrega)}</dd>
-          <dt>Observaciones de entrega</dt>
-          <dd>{c.observacionesEntrega || "-"}</dd>
-        </>
-      )}
-
-      {c.anuladoEn && (
-        <>
-          <dt className="detalle-seccion">Anulacion</dt>
-          <dd className="detalle-seccion" />
-          <dt>Anulada por</dt>
-          <dd>{c.anuladoPor}</dd>
-          <dt>Fecha</dt>
-          <dd>{formatearFecha(c.anuladoEn)}</dd>
-          <dt>Motivo</dt>
-          <dd>{c.motivoAnulacion}</dd>
-        </>
-      )}
-
-      {c.archivadoEn && (
-        <>
-          <dt className="detalle-seccion">Archivo</dt>
-          <dd className="detalle-seccion" />
-          <dt>Archivada por</dt>
-          <dd>{c.archivadoPor}</dd>
-          <dt>Fecha</dt>
-          <dd>{formatearFecha(c.archivadoEn)}</dd>
-          <dt>Motivo</dt>
-          <dd>{c.motivoArchivo || "-"}</dd>
-        </>
-      )}
-    </dl>
-  );
-}
-
-function FormAsignar({ correspondencia, onExito }) {
-  const [mensajeros, setMensajeros] = useState([]);
-  const [mensajeroId, setMensajeroId] = useState(
-    correspondencia.mensajeroId ?? "",
-  );
-  const [error, setError] = useState(null);
-  const [cargando, setCargando] = useState(false);
-
-  useEffect(() => {
-    listarMensajeros()
-      .then(setMensajeros)
-      .catch(() => setError("No se pudieron cargar los mensajeros."));
-  }, []);
-
-  async function onSubmit(e) {
-    e.preventDefault();
-    setError(null);
-    setCargando(true);
-    try {
-      const actualizada = await asignarMensajero(
-        correspondencia.id,
-        Number(mensajeroId),
-      );
-      onExito(actualizada);
-    } catch (err) {
-      setError(err.response?.data?.mensaje ?? "No se pudo asignar.");
-    } finally {
-      setCargando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit}>
-      <label>
-        Mensajero
-        <select
-          value={mensajeroId}
-          onChange={(e) => setMensajeroId(e.target.value)}
-          required
-        >
-          <option value="">Selecciona un mensajero</option>
-          {mensajeros.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.nombreCompleto} ({m.username})
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {mensajeros.length === 0 && !error && (
-        <div className="alerta alerta-aviso">
-          No hay mensajeros activos. Registra uno en la seccion Usuarios.
-        </div>
-      )}
-      {error && <div className="alerta alerta-error">{error}</div>}
-
-      <button type="submit" disabled={cargando || !mensajeroId}>
-        {cargando ? "Asignando..." : "Asignar"}
-      </button>
-    </form>
-  );
-}
-
-function FormMotivo({
-  etiqueta,
-  obligatorio = false,
-  textoBoton,
-  claseBoton,
-  onSubmit,
-  onExito,
-}) {
-  const [motivo, setMotivo] = useState("");
-  const [error, setError] = useState(null);
-  const [cargando, setCargando] = useState(false);
-
-  async function submit(e) {
-    e.preventDefault();
-    setError(null);
-    setCargando(true);
-    try {
-      const actualizada = await onSubmit(motivo.trim());
-      onExito(actualizada);
-    } catch (err) {
-      setError(err.response?.data?.mensaje ?? "No se pudo completar la operacion.");
-    } finally {
-      setCargando(false);
-    }
-  }
-
-  return (
-    <form onSubmit={submit}>
-      <label>
-        {etiqueta}
-        <textarea
-          maxLength={500}
-          rows={4}
-          value={motivo}
-          onChange={(e) => setMotivo(e.target.value)}
-          required={obligatorio}
-        />
-      </label>
-
-      {error && <div className="alerta alerta-error">{error}</div>}
-
-      <button
-        type="submit"
-        className={claseBoton}
-        disabled={cargando || (obligatorio && !motivo.trim())}
-      >
-        {cargando ? "Guardando..." : textoBoton}
-      </button>
-    </form>
-  );
 }
