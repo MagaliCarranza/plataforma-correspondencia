@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+/*
+ * Rediseno v2 — "Oficina de partes".
+ * - Tokens shadcn (background, foreground, primary, ...) + tokens propios
+ *   (sage, brand, slate, primary-dark y los 10 de estado).
+ * - Variante dark via clase `.dark` en <html>. El script inline de index.html
+ *   agrega la clase antes del primer render para evitar el flash.
+ */
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* shadcn tokens — claro */
+  --background: #eef1ed;
+  --foreground: #030113;
+  --card: #fafbf9;
+  --card-foreground: #030113;
+  --popover: #fafbf9;
+  --popover-foreground: #030113;
+  --primary: #164b34;
+  --primary-foreground: #ffffff;
+  --secondary: #fafbf9;
+  --secondary-foreground: #030113;
+  --muted: #eef1ed;
+  --muted-foreground: #566259;
+  --accent: #dbe8d9;
+  --accent-foreground: #164b34;
+  --destructive: #a5492f;
+  --destructive-foreground: #ffffff;
+  --border: #d5dcd4;
+  --input: #d5dcd4;
+  --ring: #44834a;
+
+  /* Tokens propios — claro */
+  --sage: #c6cec5;
+  --primary-dark: #0f3a28;
+  --brand: #44834a;
+  --slate: #79867a;
+
+  /* Sidebar (claro: verde solido de la maqueta) */
+  --sidebar: #164b34;
+  --sidebar-foreground: #c6cec5;
+  --sidebar-foreground-strong: #ffffff;
+  --sidebar-indicator: #9fd4a3;
+
+  /* Estados */
+  --recibida: #2f4560;      --recibida-bg: #e3e8f0;
+  --tramite: #7a4f0a;       --tramite-bg: #f6e7c8;
+  --entregada: #1f5a2a;     --entregada-bg: #d6e8d4;
+  --archivada: #4e574f;     --archivada-bg: #e2e4df;
+  --anulada: #8a3320;       --anulada-bg: #f3dcd5;
+
+  --radius: 0.75rem;
+}
+
+.dark {
+  /* shadcn tokens — oscuro (AA verificado) */
+  --background: #0e1713;
+  --foreground: #e6ebe5;
+  --card: #15211b;
+  --card-foreground: #e6ebe5;
+  --popover: #15211b;
+  --popover-foreground: #e6ebe5;
+  --primary: #6fbf7a;
+  --primary-foreground: #0e1713;
+  --secondary: #15211b;
+  --secondary-foreground: #e6ebe5;
+  --muted: #1b2a22;
+  --muted-foreground: #9aa89c;
+  --accent: #1f3328;
+  --accent-foreground: #cfe8d2;
+  --destructive: #e07a5f;
+  --destructive-foreground: #0e1713;
+  --border: #2a3a31;
+  --input: #2a3a31;
+  --ring: #6fbf7a;
+
+  /* Tokens propios — oscuro */
+  --sage: #9aa89c;
+  --primary-dark: #0a120e;
+  --brand: #6fbf7a;
+  --slate: #566259;
+
+  /* Sidebar (oscuro: negro muy verdoso) */
+  --sidebar: #0a120e;
+  --sidebar-foreground: #a9b5aa;
+  --sidebar-foreground-strong: #e6ebe5;
+  --sidebar-indicator: #6fbf7a;
+
+  /* Estados oscuros */
+  --recibida: #a9c1e0;      --recibida-bg: #1e2a3a;
+  --tramite: #f0c674;       --tramite-bg: #3a2c12;
+  --entregada: #9fd4a3;     --entregada-bg: #1c3322;
+  --archivada: #b8c0b9;     --archivada-bg: #262b27;
+  --anulada: #f0a08a;       --anulada-bg: #3d1f17;
+}
+
+@theme inline {
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "IBM Plex Serif", ui-serif, Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Code", Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-sage: var(--sage);
+  --color-primary-dark: var(--primary-dark);
+  --color-brand: var(--brand);
+  --color-slate: var(--slate);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-foreground-strong: var(--sidebar-foreground-strong);
+  --color-sidebar-indicator: var(--sidebar-indicator);
+
+  --color-recibida: var(--recibida);
+  --color-recibida-bg: var(--recibida-bg);
+  --color-tramite: var(--tramite);
+  --color-tramite-bg: var(--tramite-bg);
+  --color-entregada: var(--entregada);
+  --color-entregada-bg: var(--entregada-bg);
+  --color-archivada: var(--archivada);
+  --color-archivada-bg: var(--archivada-bg);
+  --color-anulada: var(--anulada);
+  --color-anulada-bg: var(--anulada-bg);
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/* Reset ligero: body con fondo/tipografia del tema para que las paginas migradas
+ * ya se vean correctamente aunque convivan con el CSS viejo durante el redisenno. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
