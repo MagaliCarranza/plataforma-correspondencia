@@ -84,6 +84,14 @@ public class CorrespondenciaService {
     }
 
     @Transactional(readOnly = true)
+    public CorrespondenciaResponse obtenerPorFolio(String folio) {
+        Correspondencia correspondencia = correspondenciaRepository.findByFolio(folio)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Correspondencia no encontrada: " + folio));
+        return mapear(correspondencia);
+    }
+
+    @Transactional(readOnly = true)
     public List<Correspondencia> buscarParaReporte(FiltrosCorrespondencia filtros) {
         return correspondenciaRepository.findAll(construirSpec(filtros),
                 Sort.by(Sort.Direction.DESC, "fechaRecepcion"));
