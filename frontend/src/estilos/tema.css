@@ -148,13 +148,17 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
-/* Reset ligero: body con fondo/tipografia del tema para que las paginas migradas
- * ya se vean correctamente aunque convivan con el CSS viejo durante el redisenno. */
 @layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
   * {
     border-color: var(--border);
   }
   body {
+    margin: 0;
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-sans);

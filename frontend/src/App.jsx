@@ -1,5 +1,4 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import "./App.css";
 import { AppLayout } from "./components/AppLayout";
 import { RutaProtegida } from "./components/RutaProtegida";
 import { AuthProvider } from "./context/AuthContext";
