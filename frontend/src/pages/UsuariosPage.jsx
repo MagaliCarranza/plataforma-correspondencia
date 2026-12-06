@@ -1,5 +1,17 @@
 import { useEffect, useState } from "react";
-import { Modal } from "../components/Modal";
+import { Copy, Lock, Pencil, RefreshCw, ShieldCheck, Unlock, UserPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { listarAreas } from "../services/areaService";
 import {
   actualizarUsuario,
@@ -8,8 +20,14 @@ import {
   listarUsuarios,
   resetearPasswordUsuario,
 } from "../services/usuarioService";
+import { cn } from "@/lib/utils";
 
-const ROLES = ["ADMIN", "SUPERVISOR", "RECEPCIONISTA", "MENSAJERO"];
+const ROLES = [
+  { valor: "ADMIN", label: "Admin" },
+  { valor: "SUPERVISOR", label: "Supervisor" },
+  { valor: "RECEPCIONISTA", label: "Recepcionista" },
+  { valor: "MENSAJERO", label: "Mensajero" },
+];
 
 const FORM_INICIAL = {
   nombreCompleto: "",
@@ -25,6 +43,31 @@ const FORM_EDICION_INICIAL = {
   areaId: "",
   rol: "RECEPCIONISTA",
 };
+
+const INPUT_CLS = "h-10 bg-background mt-1";
+const SELECT_CLS =
+  "h-10 w-full mt-1 px-3 rounded-md border border-input bg-background text-foreground text-sm focus-visible:outline-2 focus-visible:outline-ring";
+
+const ROL_CLASES = {
+  ADMIN: "bg-anulada-bg text-anulada",
+  SUPERVISOR: "bg-tramite-bg text-tramite",
+  RECEPCIONISTA: "bg-recibida-bg text-recibida",
+  MENSAJERO: "bg-archivada-bg text-archivada",
+};
+
+function etiquetaRol(rol) {
+  return ROLES.find((r) => r.valor === rol)?.label ?? rol;
+}
+
+function extraerMensajeError(err, fallback) {
+  const detalle = err.response?.data;
+  if (detalle?.detalle) {
+    return Object.entries(detalle.detalle)
+      .map(([campo, msg]) => `${campo}: ${msg}`)
+      .join(" · ");
+  }
+  return detalle?.mensaje ?? fallback;
+}
 
 export function UsuariosPage() {
   const [areas, setAreas] = useState([]);
@@ -182,252 +225,405 @@ export function UsuariosPage() {
   const esReset = credenciales?.contexto === "reset";
 
   return (
-    <div className="usuarios-page">
-      <h1>Alta de usuarios</h1>
+    <div className="flex flex-col gap-6">
+      <header>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground m-0">
+          Administración
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium m-0 mt-1">
+          Usuarios
+        </h1>
+        <p className="text-muted-foreground m-0 mt-1">
+          Alta, edición y desbloqueo de cuentas. La contraseña se genera al
+          crear y se muestra una sola vez.
+        </p>
+      </header>
 
-      <form className="form-columna" onSubmit={onSubmit}>
-        <label>
-          Nombre completo
-          <input
-            type="text"
-            maxLength={50}
-            value={form.nombreCompleto}
-            onChange={actualizar("nombreCompleto")}
-            required
-          />
-        </label>
-        <label>
-          Correo electrónico
-          <input
-            type="email"
-            maxLength={120}
-            value={form.email}
-            onChange={actualizar("email")}
-            required
-          />
-        </label>
-        <label>
-          Nombre de usuario
-          <input
-            type="text"
-            minLength={6}
-            maxLength={12}
-            pattern="[A-Za-z0-9._-]+"
-            value={form.username}
-            onChange={actualizar("username")}
-            required
-          />
-          <small>6 a 12 caracteres, sin espacios ni caracteres especiales.</small>
-        </label>
-        <label>
-          Área
-          <select value={form.areaId} onChange={actualizar("areaId")} required>
-            <option value="">Selecciona un área</option>
-            {areas.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Rol
-          <select value={form.rol} onChange={actualizar("rol")} required>
-            {ROLES.map((r) => (
-              <option key={r} value={r}>
-                {r}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        {mensaje && <div className="alerta alerta-ok">{mensaje}</div>}
-        {error && <div className="alerta alerta-error">{error}</div>}
-
-        <button type="submit" disabled={cargando}>
-          {cargando ? "Guardando..." : "Crear usuario"}
-        </button>
-      </form>
-
-      <h2>Usuarios registrados</h2>
-      <table className="tabla">
-        <thead>
-          <tr>
-            <th>Usuario</th>
-            <th>Nombre</th>
-            <th>Correo</th>
-            <th>Rol</th>
-            <th>Área</th>
-            <th>Estado</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {usuarios.map((u) => (
-            <tr key={u.id}>
-              <td>{u.username}</td>
-              <td>{u.nombreCompleto}</td>
-              <td>{u.email}</td>
-              <td>{u.rol}</td>
-              <td>{u.area}</td>
-              <td>{u.bloqueada ? "Bloqueada" : "Activa"}</td>
-              <td>
-                <div className="acciones-tabla">
-                  <button type="button" onClick={() => abrirEdicion(u)}>
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-secundario"
-                    onClick={() => onResetearPassword(u)}
-                  >
-                    Resetear contraseña
-                  </button>
-                  {u.bloqueada && (
-                    <button type="button" onClick={() => onDesbloquear(u.id)}>
-                      Desbloquear
-                    </button>
-                  )}
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      {editando && (
-        <Modal
-          titulo={`Editar usuario: ${editando.username}`}
-          onCerrar={cerrarEdicion}
+      {mensaje && (
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-entregada/40 bg-entregada-bg/60 px-4 py-3 text-entregada"
         >
-          <form onSubmit={guardarEdicion}>
-            <label>
-              Nombre completo
-              <input
-                type="text"
-                maxLength={50}
-                value={formEdicion.nombreCompleto}
-                onChange={actualizarEdicion("nombreCompleto")}
-                required
-              />
-            </label>
-            <label>
-              Correo electrónico
-              <input
-                type="email"
-                maxLength={120}
-                value={formEdicion.email}
-                onChange={actualizarEdicion("email")}
-                required
-              />
-            </label>
-            <label>
-              Área
-              <select
-                value={formEdicion.areaId}
-                onChange={actualizarEdicion("areaId")}
-                required
-              >
-                <option value="">Selecciona un área</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    {a.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Rol
-              <select
-                value={formEdicion.rol}
-                onChange={actualizarEdicion("rol")}
-                required
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <p className="hint">
-              El nombre de usuario no puede modificarse. Para cambiar la
-              contraseña usa el botón "Resetear contraseña".
-            </p>
-
-            {errorEdicion && (
-              <div className="alerta alerta-error">{errorEdicion}</div>
-            )}
-
-            <div className="detalle-acciones">
-              <button
-                type="button"
-                className="btn-secundario"
-                onClick={cerrarEdicion}
-              >
-                Cancelar
-              </button>
-              <button type="submit" disabled={guardandoEdicion}>
-                {guardandoEdicion ? "Guardando..." : "Guardar cambios"}
-              </button>
-            </div>
-          </form>
-        </Modal>
+          <ShieldCheck className="size-5" aria-hidden="true" />
+          <span>{mensaje}</span>
+        </div>
+      )}
+      {error && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 text-destructive px-3 py-2 text-sm"
+        >
+          {error}
+        </div>
       )}
 
-      {credenciales && (
-        <Modal
-          titulo={esReset ? "Contraseña reseteada" : "Usuario creado"}
-          onCerrar={cerrarCredenciales}
+      <Card className="p-6 lg:p-8 gap-0">
+        <div className="flex items-center gap-2 mb-5">
+          <UserPlus className="size-5 text-primary" aria-hidden="true" />
+          <h2 className="font-serif text-xl font-medium m-0">Alta de usuario</h2>
+        </div>
+        <form
+          onSubmit={onSubmit}
+          className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5"
         >
-          <p>
-            {esReset
-              ? "Se generó una nueva contraseña temporal para "
-              : "Se creó la cuenta de "}
-            <strong>{credenciales.nombreCompleto}</strong>. Comparte estas
-            credenciales con el usuario:{" "}
-            <strong>solo se muestran una vez</strong>.
-          </p>
-          <div className="credenciales-caja">
-            <div className="credenciales-fila">
-              <span className="credenciales-etiqueta">Usuario</span>
-              <code>{credenciales.username}</code>
-            </div>
-            <div className="credenciales-fila">
-              <span className="credenciales-etiqueta">
-                {esReset ? "Nueva contraseña" : "Contraseña temporal"}
-              </span>
-              <code>{credenciales.passwordTemporal}</code>
-            </div>
+          <div className="sm:col-span-2">
+            <Label htmlFor="u-nombre">Nombre completo</Label>
+            <Input
+              id="u-nombre"
+              type="text"
+              maxLength={50}
+              value={form.nombreCompleto}
+              onChange={actualizar("nombreCompleto")}
+              required
+              className={INPUT_CLS}
+            />
           </div>
-          <p className="hint">
-            El usuario deberá cambiarla en su próximo inicio de sesión.
-          </p>
-          <div className="detalle-acciones">
-            <button type="button" onClick={copiarPassword}>
-              {copiado ? "Copiada!" : "Copiar contraseña"}
-            </button>
-            <button
+
+          <div>
+            <Label htmlFor="u-email">Correo electrónico</Label>
+            <Input
+              id="u-email"
+              type="email"
+              maxLength={120}
+              value={form.email}
+              onChange={actualizar("email")}
+              required
+              className={INPUT_CLS}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="u-username">Nombre de usuario</Label>
+            <Input
+              id="u-username"
+              type="text"
+              minLength={6}
+              maxLength={12}
+              pattern="[A-Za-z0-9._-]+"
+              value={form.username}
+              onChange={actualizar("username")}
+              required
+              className={cn(INPUT_CLS, "font-mono")}
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              6 a 12 caracteres, sin espacios ni caracteres especiales.
+            </p>
+          </div>
+
+          <div>
+            <Label htmlFor="u-area">Área</Label>
+            <select
+              id="u-area"
+              value={form.areaId}
+              onChange={actualizar("areaId")}
+              required
+              className={SELECT_CLS}
+            >
+              <option value="">Selecciona un área</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nombre}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <Label htmlFor="u-rol">Rol</Label>
+            <select
+              id="u-rol"
+              value={form.rol}
+              onChange={actualizar("rol")}
+              required
+              className={SELECT_CLS}
+            >
+              {ROLES.map((r) => (
+                <option key={r.valor} value={r.valor}>
+                  {r.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="sm:col-span-2 flex justify-end">
+            <Button type="submit" disabled={cargando}>
+              <UserPlus aria-hidden="true" />
+              {cargando ? "Guardando..." : "Crear usuario"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      <section className="bg-card border border-border rounded-xl overflow-hidden">
+        <h2 className="font-serif text-xl font-medium m-0 px-6 py-4 border-b border-border">
+          Usuarios registrados
+        </h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm border-collapse min-w-[900px]">
+            <thead>
+              <tr className="text-left text-muted-foreground font-mono text-[11px] uppercase tracking-[0.12em] bg-muted">
+                <th className="font-medium px-4 py-3">Usuario</th>
+                <th className="font-medium px-4 py-3">Nombre</th>
+                <th className="font-medium px-4 py-3">Correo</th>
+                <th className="font-medium px-4 py-3">Rol</th>
+                <th className="font-medium px-4 py-3">Área</th>
+                <th className="font-medium px-4 py-3">Estado</th>
+                <th className="font-medium px-4 py-3 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usuarios.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={7}
+                    className="px-4 py-10 text-center text-muted-foreground"
+                  >
+                    Aún no hay usuarios registrados.
+                  </td>
+                </tr>
+              )}
+              {usuarios.map((u) => (
+                <tr
+                  key={u.id}
+                  className="border-t border-border hover:bg-accent/40 transition-colors"
+                >
+                  <td className="px-4 py-3 font-mono font-medium">
+                    {u.username}
+                  </td>
+                  <td className="px-4 py-3">{u.nombreCompleto}</td>
+                  <td className="px-4 py-3 text-muted-foreground">
+                    {u.email}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center px-2.5 h-6 rounded-full text-xs font-semibold whitespace-nowrap",
+                        ROL_CLASES[u.rol] ?? "bg-muted text-muted-foreground",
+                      )}
+                    >
+                      {etiquetaRol(u.rol)}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">{u.area}</td>
+                  <td className="px-4 py-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 text-xs font-medium",
+                        u.bloqueada ? "text-anulada" : "text-entregada",
+                      )}
+                    >
+                      {u.bloqueada ? (
+                        <>
+                          <Lock className="size-3.5" aria-hidden="true" />
+                          Bloqueada
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="size-3.5" aria-hidden="true" />
+                          Activa
+                        </>
+                      )}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-1.5 justify-end">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => abrirEdicion(u)}
+                      >
+                        <Pencil aria-hidden="true" />
+                        Editar
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => onResetearPassword(u)}
+                      >
+                        <RefreshCw aria-hidden="true" />
+                        Resetear
+                      </Button>
+                      {u.bloqueada && (
+                        <Button
+                          size="sm"
+                          onClick={() => onDesbloquear(u.id)}
+                        >
+                          <Unlock aria-hidden="true" />
+                          Desbloquear
+                        </Button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <Dialog
+        open={editando !== null}
+        onOpenChange={(open) => !open && cerrarEdicion()}
+      >
+        <DialogContent>
+          <form onSubmit={guardarEdicion}>
+            <DialogHeader>
+              <DialogTitle>Editar usuario</DialogTitle>
+              <DialogDescription>
+                {editando && (
+                  <>
+                    Usuario:{" "}
+                    <span className="font-mono text-foreground">
+                      {editando.username}
+                    </span>
+                  </>
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-2">
+              <div>
+                <Label htmlFor="ue-nombre">Nombre completo</Label>
+                <Input
+                  id="ue-nombre"
+                  type="text"
+                  maxLength={50}
+                  value={formEdicion.nombreCompleto}
+                  onChange={actualizarEdicion("nombreCompleto")}
+                  required
+                  className="h-10 bg-card mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ue-email">Correo electrónico</Label>
+                <Input
+                  id="ue-email"
+                  type="email"
+                  maxLength={120}
+                  value={formEdicion.email}
+                  onChange={actualizarEdicion("email")}
+                  required
+                  className="h-10 bg-card mt-1"
+                />
+              </div>
+              <div>
+                <Label htmlFor="ue-area">Área</Label>
+                <select
+                  id="ue-area"
+                  value={formEdicion.areaId}
+                  onChange={actualizarEdicion("areaId")}
+                  required
+                  className="h-10 w-full mt-1 px-3 rounded-md border border-input bg-card text-foreground text-sm focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  <option value="">Selecciona un área</option>
+                  {areas.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <Label htmlFor="ue-rol">Rol</Label>
+                <select
+                  id="ue-rol"
+                  value={formEdicion.rol}
+                  onChange={actualizarEdicion("rol")}
+                  required
+                  className="h-10 w-full mt-1 px-3 rounded-md border border-input bg-card text-foreground text-sm focus-visible:outline-2 focus-visible:outline-ring"
+                >
+                  {ROLES.map((r) => (
+                    <option key={r.valor} value={r.valor}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <p className="text-xs text-muted-foreground m-0">
+                El nombre de usuario no puede modificarse. Para cambiar la
+                contraseña usa "Resetear".
+              </p>
+              {errorEdicion && (
+                <p className="text-sm text-destructive" role="alert">
+                  {errorEdicion}
+                </p>
+              )}
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={cerrarEdicion}
+                disabled={guardandoEdicion}
+              >
+                Cancelar
+              </Button>
+              <Button type="submit" disabled={guardandoEdicion}>
+                {guardandoEdicion ? "Guardando..." : "Guardar cambios"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={credenciales !== null}
+        onOpenChange={(open) => !open && cerrarCredenciales()}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {esReset ? "Contraseña reseteada" : "Usuario creado"}
+            </DialogTitle>
+            <DialogDescription>
+              {esReset
+                ? "Se generó una nueva contraseña temporal."
+                : "Se creó la cuenta. La contraseña solo se muestra una vez."}
+            </DialogDescription>
+          </DialogHeader>
+          {credenciales && (
+            <div className="py-2 space-y-4">
+              <p className="text-sm m-0">
+                Comparte las credenciales con{" "}
+                <strong>{credenciales.nombreCompleto}</strong>.
+              </p>
+              <div className="rounded-xl border border-dashed border-border bg-muted p-4 space-y-2">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    Usuario
+                  </span>
+                  <code className="font-mono font-medium text-primary">
+                    {credenciales.username}
+                  </code>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+                    {esReset ? "Nueva contraseña" : "Contraseña temporal"}
+                  </span>
+                  <code className="font-mono font-medium text-primary tracking-wider">
+                    {credenciales.passwordTemporal}
+                  </code>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground m-0">
+                El usuario deberá cambiarla en su próximo inicio de sesión.
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
               type="button"
-              className="btn-secundario"
+              variant="outline"
               onClick={cerrarCredenciales}
             >
               Listo
-            </button>
-          </div>
-        </Modal>
-      )}
+            </Button>
+            <Button type="button" onClick={copiarPassword}>
+              <Copy aria-hidden="true" />
+              {copiado ? "Copiada" : "Copiar contraseña"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
-}
-
-function extraerMensajeError(err, fallback) {
-  const detalle = err.response?.data;
-  if (detalle?.detalle) {
-    return Object.entries(detalle.detalle)
-      .map(([campo, msg]) => `${campo}: ${msg}`)
-      .join(" | ");
-  }
-  return detalle?.mensaje ?? fallback;
 }
