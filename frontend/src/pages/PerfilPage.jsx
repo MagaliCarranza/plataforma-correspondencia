@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
+import { Check, CheckCircle2, Circle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "../context/AuthContext";
 import {
   cambiarMiPassword,
   obtenerMiPerfil,
 } from "../services/usuarioService";
+import { cn } from "@/lib/utils";
 
 const REGLAS_PASSWORD = [
   { id: "largo", texto: "Al menos 8 caracteres", test: (v) => v.length >= 8 },
-  { id: "minuscula", texto: "Una letra minuscula", test: (v) => /[a-z]/.test(v) },
-  { id: "mayuscula", texto: "Una letra mayuscula", test: (v) => /[A-Z]/.test(v) },
-  { id: "numero", texto: "Un numero", test: (v) => /\d/.test(v) },
+  { id: "minuscula", texto: "Una letra minúscula", test: (v) => /[a-z]/.test(v) },
+  { id: "mayuscula", texto: "Una letra mayúscula", test: (v) => /[A-Z]/.test(v) },
+  { id: "numero", texto: "Un número", test: (v) => /\d/.test(v) },
   {
     id: "especial",
-    texto: "Un caracter especial (!@#$%...)",
-    test: (v) => /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>/?~`]/.test(v),
+    texto: "Un carácter especial (!@#$%…)",
+    test: (v) => /[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~`]/.test(v),
   },
 ];
 
@@ -28,6 +34,8 @@ const VISIBILIDAD_INICIAL = {
   passwordNueva: false,
   passwordConfirmacion: false,
 };
+
+const INPUT_CLS = "h-10 bg-background pr-20 mt-1";
 
 export function PerfilPage() {
   const { actualizarUsuario } = useAuth();
@@ -78,7 +86,7 @@ export function PerfilPage() {
       return;
     }
     if (!coincideConfirmacion()) {
-      setError("La confirmacion no coincide con la nueva contraseña.");
+      setError("La confirmación no coincide con la nueva contraseña.");
       return;
     }
     if (form.passwordActual === form.passwordNueva) {
@@ -102,9 +110,7 @@ export function PerfilPage() {
     } catch (err) {
       const detalle = err.response?.data;
       if (detalle?.detalle) {
-        setError(
-          Object.values(detalle.detalle).join(" | "),
-        );
+        setError(Object.values(detalle.detalle).join(" · "));
       } else {
         setError(detalle?.mensaje ?? "No se pudo actualizar la contraseña.");
       }
@@ -114,135 +120,196 @@ export function PerfilPage() {
   }
 
   return (
-    <div className="perfil-page">
-      <h1>Mi perfil</h1>
+    <div className="flex flex-col gap-6 max-w-4xl">
+      <header>
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-muted-foreground m-0">
+          Cuenta
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium m-0 mt-1">
+          Mi perfil
+        </h1>
+      </header>
 
-      {errorPerfil && <div className="alerta alerta-error">{errorPerfil}</div>}
+      {errorPerfil && (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/30 bg-destructive/10 text-destructive px-3 py-2 text-sm"
+        >
+          {errorPerfil}
+        </div>
+      )}
 
-      <section className="form-columna">
-        <h2>Mis datos</h2>
+      <Card className="p-6 lg:p-8 gap-0">
+        <h2 className="font-serif text-xl font-medium m-0 mb-4">Mis datos</h2>
         {perfil ? (
-          <dl className="detalle">
-            <dt>Nombre completo</dt>
-            <dd>{perfil.nombreCompleto}</dd>
-            <dt>Usuario</dt>
-            <dd>{perfil.username}</dd>
-            <dt>Correo electronico</dt>
-            <dd>{perfil.email}</dd>
-            <dt>Rol</dt>
-            <dd>{perfil.rol}</dd>
-            <dt>Area</dt>
-            <dd>{perfil.area}</dd>
-            <dt>Estado</dt>
-            <dd>{perfil.bloqueada ? "Bloqueada" : "Activa"}</dd>
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <Campo titulo="Nombre completo" valor={perfil.nombreCompleto} />
+            <Campo titulo="Usuario" valor={perfil.username} mono />
+            <Campo titulo="Correo electrónico" valor={perfil.email} />
+            <Campo titulo="Rol" valor={perfil.rol} />
+            <Campo titulo="Área" valor={perfil.area} />
+            <Campo
+              titulo="Estado"
+              valor={perfil.bloqueada ? "Bloqueada" : "Activa"}
+              className={
+                perfil.bloqueada ? "text-anulada" : "text-entregada"
+              }
+            />
           </dl>
         ) : (
-          <p className="hint">Cargando...</p>
+          <p className="text-muted-foreground">Cargando…</p>
         )}
-        <p className="hint">
-          Si necesitas modificar tu nombre, correo o area, solicitaselo a un
+        <p className="text-xs text-muted-foreground m-0 mt-4">
+          Si necesitas modificar tu nombre, correo o área, solicítaselo a un
           administrador.
         </p>
-      </section>
+      </Card>
 
-      <form className="form-columna" onSubmit={onSubmit}>
-        <h2>Cambiar contraseña</h2>
+      <Card className="p-6 lg:p-8 gap-0">
+        <h2 className="font-serif text-xl font-medium m-0 mb-5">
+          Cambiar contraseña
+        </h2>
+        <form onSubmit={onSubmit} className="space-y-5">
+          <CampoPassword
+            id="p-actual"
+            label="Contraseña actual"
+            value={form.passwordActual}
+            onChange={actualizar("passwordActual")}
+            visible={visible.passwordActual}
+            onToggle={() => alternarVisibilidad("passwordActual")}
+            autoComplete="current-password"
+          />
+          <CampoPassword
+            id="p-nueva"
+            label="Nueva contraseña"
+            value={form.passwordNueva}
+            onChange={actualizar("passwordNueva")}
+            visible={visible.passwordNueva}
+            onToggle={() => alternarVisibilidad("passwordNueva")}
+            autoComplete="new-password"
+          />
 
-        <label>
-          Contraseña actual
-          <div className="campo-password">
-            <input
-              type={visible.passwordActual ? "text" : "password"}
-              value={form.passwordActual}
-              onChange={actualizar("passwordActual")}
-              autoComplete="current-password"
-              required
-            />
-            <button
-              type="button"
-              className="btn-visor"
-              onClick={() => alternarVisibilidad("passwordActual")}
-              aria-label={
-                visible.passwordActual
-                  ? "Ocultar contraseña actual"
-                  : "Mostrar contraseña actual"
-              }
-            >
-              {visible.passwordActual ? "Ocultar" : "Mostrar"}
-            </button>
-          </div>
-        </label>
-        <label>
-          Nueva contraseña
-          <div className="campo-password">
-            <input
-              type={visible.passwordNueva ? "text" : "password"}
-              value={form.passwordNueva}
-              onChange={actualizar("passwordNueva")}
-              autoComplete="new-password"
-              required
-            />
-            <button
-              type="button"
-              className="btn-visor"
-              onClick={() => alternarVisibilidad("passwordNueva")}
-              aria-label={
-                visible.passwordNueva
-                  ? "Ocultar nueva contraseña"
-                  : "Mostrar nueva contraseña"
-              }
-            >
-              {visible.passwordNueva ? "Ocultar" : "Mostrar"}
-            </button>
-          </div>
-        </label>
-        <ul className="reglas-password">
-          {REGLAS_PASSWORD.map((r) => {
-            const ok = r.test(form.passwordNueva);
-            return (
-              <li key={r.id} className={ok ? "regla-ok" : "regla-pendiente"}>
-                {ok ? "OK" : "..."} {r.texto}
-              </li>
-            );
-          })}
-        </ul>
-        <label>
-          Confirmar nueva contraseña
-          <div className="campo-password">
-            <input
-              type={visible.passwordConfirmacion ? "text" : "password"}
+          <ul className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+            {REGLAS_PASSWORD.map((r) => {
+              const ok = r.test(form.passwordNueva);
+              const Icono = ok ? Check : Circle;
+              return (
+                <li
+                  key={r.id}
+                  className={cn(
+                    "inline-flex items-center gap-2",
+                    ok ? "text-entregada" : "text-muted-foreground",
+                  )}
+                >
+                  <Icono
+                    className={cn("size-3.5", !ok && "opacity-50")}
+                    aria-hidden="true"
+                  />
+                  {r.texto}
+                </li>
+              );
+            })}
+          </ul>
+
+          <div>
+            <CampoPassword
+              id="p-conf"
+              label="Confirmar nueva contraseña"
               value={form.passwordConfirmacion}
               onChange={actualizar("passwordConfirmacion")}
+              visible={visible.passwordConfirmacion}
+              onToggle={() => alternarVisibilidad("passwordConfirmacion")}
               autoComplete="new-password"
-              required
             />
-            <button
-              type="button"
-              className="btn-visor"
-              onClick={() => alternarVisibilidad("passwordConfirmacion")}
-              aria-label={
-                visible.passwordConfirmacion
-                  ? "Ocultar confirmacion"
-                  : "Mostrar confirmacion"
-              }
-            >
-              {visible.passwordConfirmacion ? "Ocultar" : "Mostrar"}
-            </button>
+            {form.passwordConfirmacion.length > 0 &&
+              !coincideConfirmacion() && (
+                <p className="text-xs text-destructive mt-1">
+                  No coincide con la nueva contraseña.
+                </p>
+              )}
           </div>
-          {form.passwordConfirmacion.length > 0 && !coincideConfirmacion() && (
-            <small className="regla-pendiente">
-              No coincide con la nueva contraseña.
-            </small>
+
+          {mensaje && (
+            <div
+              role="status"
+              className="flex items-center gap-2 rounded-xl border border-entregada/40 bg-entregada-bg/60 px-3 py-2 text-entregada text-sm"
+            >
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+              <span>{mensaje}</span>
+            </div>
           )}
-        </label>
+          {error && (
+            <div
+              role="alert"
+              className="rounded-md border border-destructive/30 bg-destructive/10 text-destructive px-3 py-2 text-sm"
+            >
+              {error}
+            </div>
+          )}
 
-        {mensaje && <div className="alerta alerta-ok">{mensaje}</div>}
-        {error && <div className="alerta alerta-error">{error}</div>}
+          <div className="flex justify-end">
+            <Button type="submit" disabled={cargando}>
+              {cargando ? "Guardando..." : "Actualizar contraseña"}
+            </Button>
+          </div>
+        </form>
+      </Card>
+    </div>
+  );
+}
 
-        <button type="submit" disabled={cargando}>
-          {cargando ? "Guardando..." : "Actualizar contraseña"}
-        </button>
-      </form>
+function Campo({ titulo, valor, className, mono }) {
+  return (
+    <div>
+      <dt className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+        {titulo}
+      </dt>
+      <dd
+        className={cn(
+          "mt-0.5 ml-0",
+          mono && "font-mono",
+          className,
+        )}
+      >
+        {valor ?? "—"}
+      </dd>
+    </div>
+  );
+}
+
+function CampoPassword({
+  id,
+  label,
+  value,
+  onChange,
+  visible,
+  onToggle,
+  autoComplete,
+}) {
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <div className="relative">
+        <Input
+          id={id}
+          type={visible ? "text" : "password"}
+          value={value}
+          onChange={onChange}
+          autoComplete={autoComplete}
+          required
+          className={INPUT_CLS}
+        />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={onToggle}
+          aria-label={visible ? `Ocultar ${label}` : `Mostrar ${label}`}
+          className="absolute right-1 top-1/2 -translate-y-1/2 h-8 px-2 text-muted-foreground hover:text-foreground"
+        >
+          {visible ? "Ocultar" : "Mostrar"}
+        </Button>
+      </div>
     </div>
   );
 }
