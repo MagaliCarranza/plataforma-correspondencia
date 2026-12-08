@@ -3,7 +3,33 @@ import { login as loginRequest } from "../services/authService";
 
 const AuthContext = createContext(null);
 
+/**
+ * Decodifica el payload del JWT (base64url) y comprueba que `exp` siga vigente.
+ * Si el token ya expiró, el estado autenticado basado en localStorage es mentira:
+ * el proximo request al backend devolveria 401. Mejor limpiarlo al arrancar.
+ */
+function tokenVigente(token) {
+  if (!token) return false;
+  try {
+    const partes = token.split(".");
+    if (partes.length !== 3) return false;
+    const payload = partes[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = payload + "=".repeat((4 - (payload.length % 4)) % 4);
+    const datos = JSON.parse(atob(padded));
+    if (typeof datos.exp !== "number") return false;
+    return datos.exp * 1000 > Date.now();
+  } catch {
+    return false;
+  }
+}
+
 function leerUsuarioGuardado() {
+  const token = localStorage.getItem("token");
+  if (!tokenVigente(token)) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("usuario");
+    return null;
+  }
   const raw = localStorage.getItem("usuario");
   if (!raw) return null;
   try {

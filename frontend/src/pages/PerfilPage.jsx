@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, CheckCircle2, Circle } from "lucide-react";
+import { Check, CheckCircle2, Circle, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,7 @@ const VISIBILIDAD_INICIAL = {
 const INPUT_CLS = "h-10 bg-background pr-20 mt-1";
 
 export function PerfilPage() {
-  const { actualizarUsuario } = useAuth();
+  const { usuario, actualizarUsuario } = useAuth();
   const [perfil, setPerfil] = useState(null);
   const [form, setForm] = useState(FORM_INICIAL);
   const [visible, setVisible] = useState(VISIBILIDAD_INICIAL);
@@ -169,7 +169,24 @@ export function PerfilPage() {
         <h2 className="font-serif text-xl font-medium m-0 mb-5">
           Cambiar contraseña
         </h2>
-        <form onSubmit={onSubmit} className="space-y-5">
+        {usuario?.esDemo ? (
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-xl border border-tramite/40 bg-tramite-bg/60 px-4 py-3 text-tramite"
+          >
+            <Info className="size-5 shrink-0 mt-0.5" aria-hidden="true" />
+            <div className="text-sm">
+              <p className="m-0 font-medium">
+                Las cuentas demo no pueden cambiar su contraseña.
+              </p>
+              <p className="m-0 mt-1 opacity-90">
+                Se restablece en el reset nocturno a las 3:00 a.m.
+                (America/Mexico_City).
+              </p>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={onSubmit} className="space-y-5">
           <CampoPassword
             id="p-actual"
             label="Contraseña actual"
@@ -211,7 +228,7 @@ export function PerfilPage() {
             })}
           </ul>
 
-          <div>
+          <div className="pt-4 border-t border-border">
             <CampoPassword
               id="p-conf"
               label="Confirmar nueva contraseña"
@@ -253,6 +270,7 @@ export function PerfilPage() {
             </Button>
           </div>
         </form>
+        )}
       </Card>
     </div>
   );

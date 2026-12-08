@@ -200,7 +200,7 @@ export function LoginPage() {
               </div>
 
               <p className="text-sm text-muted-foreground mt-3 m-0">
-                Los datos de la demo se reinician cada noche a las 3:00.
+                Los datos de la demo se reinician cada noche a las 3:00 a.m.
               </p>
             </div>
           )}

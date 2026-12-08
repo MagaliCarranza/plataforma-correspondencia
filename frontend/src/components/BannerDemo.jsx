@@ -17,7 +17,7 @@ export function BannerDemo({ username }) {
         <span className="text-sidebar-foreground-strong">
           {username ?? "demo"}
         </span>{" "}
-        · se reinicia cada noche a las 3:00
+        · se reinicia cada noche a las 3:00 a.m.
       </span>
     </div>
   );

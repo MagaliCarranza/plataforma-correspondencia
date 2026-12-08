@@ -358,16 +358,18 @@ export function CorrespondenciaPage() {
         </div>
 
         {totalPaginas > 0 && (
-          <div className="px-4 py-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-sm">
+          <div className="px-4 py-3 border-t border-border flex flex-col gap-3 text-sm md:flex-row md:flex-wrap md:items-center md:justify-between">
             <p className="text-muted-foreground m-0">
               Mostrando {pagina.numberOfElements} de {pagina.totalElements} folios
             </p>
-            <Paginacion
-              page={page}
-              totalPaginas={totalPaginas}
-              onPage={buscar}
-              disabled={cargando}
-            />
+            <div className="-mx-4 px-4 overflow-x-auto md:mx-0 md:px-0 md:overflow-visible">
+              <Paginacion
+                page={page}
+                totalPaginas={totalPaginas}
+                onPage={buscar}
+                disabled={cargando}
+              />
+            </div>
           </div>
         )}
       </section>

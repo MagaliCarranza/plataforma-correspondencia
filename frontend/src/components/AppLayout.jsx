@@ -55,19 +55,20 @@ export function AppLayout() {
   const cerrarMenu = () => setSidebarAbierto(false);
 
   return (
-    <div className="min-h-screen flex flex-col bg-background text-foreground font-sans">
+    <div className="h-dvh flex flex-col overflow-hidden bg-background text-foreground font-sans">
       {usuario?.esDemo && <BannerDemo username={usuario.username} />}
 
       <div className="flex flex-1 min-h-0">
         <aside
           className={cn(
-            "bg-sidebar text-sidebar-foreground flex flex-col gap-6 p-4 w-64 shrink-0",
-            "fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0",
+            "bg-sidebar text-sidebar-foreground flex flex-col p-4 w-64 shrink-0",
+            "fixed inset-y-0 left-0 z-40 transition-transform duration-200",
+            "lg:static lg:translate-x-0 lg:h-full",
             sidebarAbierto ? "translate-x-0" : "-translate-x-full",
           )}
           aria-label="Navegación principal"
         >
-          <div className="flex items-center justify-between px-2 pt-2">
+          <div className="flex items-center justify-between px-2 pt-2 shrink-0">
             <Link
               to="/inicio"
               className="flex items-center gap-2.5 no-underline"
@@ -90,7 +91,7 @@ export function AppLayout() {
             </button>
           </div>
 
-          <nav className="flex flex-col gap-1">
+          <nav className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-1 mt-6 -mx-1 px-1">
             {principales.map((item) => (
               <ItemNav key={item.to} item={item} onClick={cerrarMenu} />
             ))}
@@ -106,7 +107,7 @@ export function AppLayout() {
             )}
           </nav>
 
-          <div className="mt-auto flex flex-col gap-2">
+          <div className="shrink-0 mt-4 pt-4 border-t border-sidebar-foreground/15 flex flex-col gap-2">
             <Link
               to="/perfil"
               className="flex items-center gap-3 rounded-lg bg-primary-foreground/5 p-3 no-underline hover:bg-primary-foreground/10"
@@ -145,8 +146,8 @@ export function AppLayout() {
           />
         )}
 
-        <div className="flex-1 min-w-0 flex flex-col">
-          <div className="lg:hidden bg-card border-b border-border px-4 py-3 flex items-center gap-3">
+        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+          <div className="lg:hidden bg-card border-b border-border px-4 py-3 flex items-center gap-3 shrink-0">
             <button
               type="button"
               className="p-2 -ml-2 rounded-md focus:outline-2 focus:outline-ring"
@@ -159,7 +160,7 @@ export function AppLayout() {
               Correspondencia
             </span>
           </div>
-          <main className="flex-1 min-w-0 p-6 lg:p-8">
+          <main className="flex-1 min-w-0 overflow-y-auto p-6 lg:p-8">
             <Outlet />
           </main>
         </div>
