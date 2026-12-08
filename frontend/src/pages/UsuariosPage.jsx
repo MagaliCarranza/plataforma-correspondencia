@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAuth } from "../context/AuthContext";
 import { listarAreas } from "../services/areaService";
 import {
   actualizarUsuario,
@@ -21,6 +22,11 @@ import {
   resetearPasswordUsuario,
 } from "../services/usuarioService";
 import { cn } from "@/lib/utils";
+
+const MSG_DEMO_ADMIN =
+  "Desde una cuenta demo no se pueden modificar cuentas ADMIN.";
+const MSG_DEMO_DEMO =
+  "Desde una cuenta demo no se pueden modificar otras cuentas demo.";
 
 const ROLES = [
   { valor: "ADMIN", label: "Admin" },
@@ -70,6 +76,8 @@ function extraerMensajeError(err, fallback) {
 }
 
 export function UsuariosPage() {
+  const { usuario: actor } = useAuth();
+  const actorEsDemo = actor?.esDemo === true;
   const [areas, setAreas] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [form, setForm] = useState(FORM_INICIAL);
@@ -82,6 +90,28 @@ export function UsuariosPage() {
   const [formEdicion, setFormEdicion] = useState(FORM_EDICION_INICIAL);
   const [errorEdicion, setErrorEdicion] = useState(null);
   const [guardandoEdicion, setGuardandoEdicion] = useState(false);
+  // Aviso inline cercano a la fila cuando el actor demo intenta una accion
+  // que el backend rechazaria. Clave: id del usuario de la fila.
+  const [avisosFila, setAvisosFila] = useState({});
+
+  function motivoBloqueo(u) {
+    if (!actorEsDemo) return null;
+    if (u.rol === "ADMIN") return MSG_DEMO_ADMIN;
+    if (u.esDemo) return MSG_DEMO_DEMO;
+    return null;
+  }
+
+  function mostrarAviso(id, mensaje) {
+    setAvisosFila((prev) => ({ ...prev, [id]: mensaje }));
+    window.setTimeout(() => {
+      setAvisosFila((prev) => {
+        if (prev[id] !== mensaje) return prev;
+        const sig = { ...prev };
+        delete sig[id];
+        return sig;
+      });
+    }, 6000);
+  }
 
   async function recargar() {
     const [areasData, usuariosData] = await Promise.all([
@@ -130,9 +160,14 @@ export function UsuariosPage() {
     }
   }
 
-  async function onDesbloquear(id) {
+  async function onDesbloquear(u) {
+    const motivo = motivoBloqueo(u);
+    if (motivo) {
+      mostrarAviso(u.id, motivo);
+      return;
+    }
     try {
-      await desbloquearUsuario(id);
+      await desbloquearUsuario(u.id);
       await recargar();
     } catch {
       setError("No se pudo desbloquear la cuenta.");
@@ -140,6 +175,11 @@ export function UsuariosPage() {
   }
 
   function abrirEdicion(usuario) {
+    const motivo = motivoBloqueo(usuario);
+    if (motivo) {
+      mostrarAviso(usuario.id, motivo);
+      return;
+    }
     setEditando(usuario);
     setFormEdicion({
       nombreCompleto: usuario.nombreCompleto,
@@ -179,6 +219,11 @@ export function UsuariosPage() {
   }
 
   async function onResetearPassword(usuario) {
+    const motivo = motivoBloqueo(usuario);
+    if (motivo) {
+      mostrarAviso(usuario.id, motivo);
+      return;
+    }
     const ok = window.confirm(
       `¿Resetear la contraseña de ${usuario.username}?\n\n` +
         "Se generará una nueva contraseña temporal. La anterior dejará de funcionar de inmediato.",
@@ -382,80 +427,101 @@ export function UsuariosPage() {
                   </td>
                 </tr>
               )}
-              {usuarios.map((u) => (
-                <tr
-                  key={u.id}
-                  className="border-t border-border hover:bg-accent/40 transition-colors"
-                >
-                  <td className="px-4 py-3 font-mono font-medium">
-                    {u.username}
-                  </td>
-                  <td className="px-4 py-3">{u.nombreCompleto}</td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {u.email}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        "inline-flex items-center px-2.5 h-6 rounded-full text-xs font-semibold whitespace-nowrap",
-                        ROL_CLASES[u.rol] ?? "bg-muted text-muted-foreground",
-                      )}
-                    >
-                      {etiquetaRol(u.rol)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">{u.area}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={cn(
-                        "inline-flex items-center gap-1.5 text-xs font-medium",
-                        u.bloqueada ? "text-anulada" : "text-entregada",
-                      )}
-                    >
-                      {u.bloqueada ? (
-                        <>
-                          <Lock className="size-3.5" aria-hidden="true" />
-                          Bloqueada
-                        </>
-                      ) : (
-                        <>
-                          <ShieldCheck className="size-3.5" aria-hidden="true" />
-                          Activa
-                        </>
-                      )}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1.5 justify-end">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => abrirEdicion(u)}
+              {usuarios.map((u) => {
+                const motivo = motivoBloqueo(u);
+                const aviso = avisosFila[u.id];
+                return (
+                  <tr
+                    key={u.id}
+                    className="border-t border-border hover:bg-accent/40 transition-colors"
+                  >
+                    <td className="px-4 py-3 font-mono font-medium">
+                      {u.username}
+                    </td>
+                    <td className="px-4 py-3">{u.nombreCompleto}</td>
+                    <td className="px-4 py-3 text-muted-foreground">
+                      {u.email}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={cn(
+                          "inline-flex items-center px-2.5 h-6 rounded-full text-xs font-semibold whitespace-nowrap",
+                          ROL_CLASES[u.rol] ?? "bg-muted text-muted-foreground",
+                        )}
                       >
-                        <Pencil aria-hidden="true" />
-                        Editar
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => onResetearPassword(u)}
+                        {etiquetaRol(u.rol)}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">{u.area}</td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1.5 text-xs font-medium",
+                          u.bloqueada ? "text-anulada" : "text-entregada",
+                        )}
                       >
-                        <RefreshCw aria-hidden="true" />
-                        Resetear
-                      </Button>
-                      {u.bloqueada && (
+                        {u.bloqueada ? (
+                          <>
+                            <Lock className="size-3.5" aria-hidden="true" />
+                            Bloqueada
+                          </>
+                        ) : (
+                          <>
+                            <ShieldCheck className="size-3.5" aria-hidden="true" />
+                            Activa
+                          </>
+                        )}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-1.5 justify-end">
                         <Button
+                          variant="outline"
                           size="sm"
-                          onClick={() => onDesbloquear(u.id)}
+                          onClick={() => abrirEdicion(u)}
+                          title={motivo ?? undefined}
+                          aria-disabled={motivo ? true : undefined}
+                          className={cn(motivo && "opacity-60 cursor-not-allowed")}
                         >
-                          <Unlock aria-hidden="true" />
-                          Desbloquear
+                          <Pencil aria-hidden="true" />
+                          Editar
                         </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => onResetearPassword(u)}
+                          title={motivo ?? undefined}
+                          aria-disabled={motivo ? true : undefined}
+                          className={cn(motivo && "opacity-60 cursor-not-allowed")}
+                        >
+                          <RefreshCw aria-hidden="true" />
+                          Resetear
+                        </Button>
+                        {u.bloqueada && (
+                          <Button
+                            size="sm"
+                            onClick={() => onDesbloquear(u)}
+                            title={motivo ?? undefined}
+                            aria-disabled={motivo ? true : undefined}
+                            className={cn(motivo && "opacity-60 cursor-not-allowed")}
+                          >
+                            <Unlock aria-hidden="true" />
+                            Desbloquear
+                          </Button>
+                        )}
+                      </div>
+                      {aviso && (
+                        <p
+                          role="alert"
+                          className="mt-1.5 text-xs text-destructive text-right"
+                        >
+                          {aviso}
+                        </p>
                       )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
