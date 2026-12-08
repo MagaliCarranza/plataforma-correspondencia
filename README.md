@@ -159,6 +159,7 @@ Todos los endpoints (salvo `POST /auth/login`) requieren header `Authorization: 
 | POST | `/areas` | ADMIN | Crear area |
 | POST | `/correspondencia` | ADMIN, RECEPCIONISTA | Registrar correspondencia (asigna folio) |
 | GET | `/correspondencia` | autenticado | Consulta con filtros y paginacion |
+| GET | `/correspondencia/folio/{folio}` | autenticado | Devuelve una correspondencia por folio (404 si no existe) |
 | POST | `/correspondencia/{id}/asignar` | ADMIN, SUPERVISOR, RECEPCIONISTA | Asignar mensajero |
 | POST | `/correspondencia/{id}/entregar` | ADMIN, MENSAJERO | Registrar entrega |
 | POST | `/correspondencia/{id}/anular` | ADMIN, RECEPCIONISTA | Anular (solo desde RECIBIDA) |

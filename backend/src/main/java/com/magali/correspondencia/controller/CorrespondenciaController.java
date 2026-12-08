@@ -63,6 +63,11 @@ public class CorrespondenciaController {
         return correspondenciaService.buscar(filtros, pageable);
     }
 
+    @GetMapping("/folio/{folio}")
+    public CorrespondenciaResponse obtenerPorFolio(@PathVariable String folio) {
+        return correspondenciaService.obtenerPorFolio(folio);
+    }
+
     @PostMapping("/{id}/asignar")
     @PreAuthorize("hasAnyRole('ADMIN', 'SUPERVISOR', 'RECEPCIONISTA')")
     public CorrespondenciaResponse asignar(@PathVariable Long id,

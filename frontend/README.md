@@ -1,16 +1,65 @@
-# React + Vite
+# Frontend — Correspondencia
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React 19 + Vite 8 + Tailwind v4 + shadcn/ui. Consume la API Spring Boot documentada en el `README.md` raíz.
 
-Currently, two official plugins are available:
+## Desarrollo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev        # http://localhost:5173
+```
 
-## React Compiler
+Scripts:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Script | Descripción |
+|---|---|
+| `npm run dev` | Servidor Vite con HMR |
+| `npm run build` | Build de producción |
+| `npm run preview` | Sirve el build para pruebas locales |
+| `npm run lint` | Oxlint sobre `src/` |
+| `npm run ui:add -- <primitivo>` | Agrega primitivos de shadcn corrigiendo imports |
 
-## Expanding the Oxlint configuration
+Variable de entorno:
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `VITE_API_URL` — base URL del backend. Default: `http://localhost:8080`.
+
+## Agregar primitivos de shadcn
+
+La versión actual del CLI (`shadcn` 4.23.0) genera archivos que importan `cn` desde el paquete npm `cn`, ignorando el alias `@/lib/utils` declarado en `components.json`. Como mantenemos un solo helper en `src/lib/utils.js` (clsx + tailwind-merge), hay que corregir el import y desinstalar el paquete después de cada `add`.
+
+Para evitar hacerlo a mano usamos `scripts/ui-add.mjs`, que además **pinea la versión del CLI** (constante `SHADCN_VERSION`) para que los primitivos agregados a futuro sean consistentes con los que ya están en el repo:
+
+```bash
+npm run ui:add -- button input label
+```
+
+El script:
+1. Ejecuta `npx shadcn@<version> add <args> --yes`.
+2. Reescribe `from "cn"` → `from "@/lib/utils"` en cualquier archivo nuevo de `src/components/ui/`.
+3. Desinstala el paquete `cn` si el CLI lo volvió a agregar.
+
+Si en el futuro el CLI vuelve a respetar `aliases.utils`, se puede eliminar el wrapper y usar `npx shadcn@<version> add` directo. Para actualizar el CLI, cambiar `SHADCN_VERSION` en `scripts/ui-add.mjs` y revisar si el patrón del import de `cn` sigue igual.
+
+## Estructura relevante
+
+```
+src/
+  App.jsx                 # Rutas
+  main.jsx                # Entry (importa fuentes + tema)
+  components/
+    AppLayout.jsx         # Sidebar + banner + outlet
+    BannerDemo.jsx
+    CodigoBarras.jsx
+    DialogAsignarMensajero.jsx
+    EstadoBadge.jsx
+    FolioTag.jsx
+    RutaDocumento.jsx
+    SelloEstado.jsx
+    ui/                   # Primitivos de shadcn (no editar a mano)
+  context/AuthContext.jsx
+  estilos/tema.css        # Tokens claro + oscuro + Tailwind
+  hooks/useTema.js
+  lib/utils.js            # cn() = clsx + tailwind-merge
+  pages/
+  services/               # axios y clientes de la API
+```

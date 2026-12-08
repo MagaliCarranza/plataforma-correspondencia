@@ -14,6 +14,13 @@ export async function buscarCorrespondencia(filtros = {}, page = 0, size = 20) {
   return data;
 }
 
+export async function obtenerCorrespondenciaPorFolio(folio) {
+  const { data } = await api.get(
+    `/correspondencia/folio/${encodeURIComponent(folio)}`,
+  );
+  return data;
+}
+
 export async function asignarMensajero(correspondenciaId, mensajeroId) {
   const { data } = await api.post(`/correspondencia/${correspondenciaId}/asignar`, {
     mensajeroId,
